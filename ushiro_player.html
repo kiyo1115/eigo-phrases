@@ -128,7 +128,7 @@
     </div>
     <div class="note">考え方：<b>日本語のひと言 → 英語</b>。「とりあえず」→ I’m just going to、「突っ込む」→ go for it のように、頭と後ろをそれぞれ決まった日本語で思い出す。答えのところに、その流れが出ます。<br>
     ▶で再生：問題 → 考える時間 → 答えと英語の音声 → ○△×（押すまで待つ）→ 次の問題。×は8〜15問後、△は15〜30問後のどこかでランダムにもう一度出ます（忘れたころに聞く）。<br>
-    <b>🔀 組み替え</b>：覚えた頭と覚えた塊をアプリがランダムにつなぎます（例「とりあえず」＋「物陰に隠れる」→ I'm just going to take cover.）。まだ言ったことのない文を、部品から組み立てる練習です。<br>
+    <b>🔀 組み替え</b>：覚えた頭と覚えた塊をアプリがランダムにつなぎます。△×を付けた塊は、同じ文を忘れたころにもう一度出て、さらに別の頭と組んだ形でも出ます。次の周からも出やすくなり、○で元に戻ります（例「とりあえず」＋「物陰に隠れる」→ I'm just going to take cover.）。まだ言ったことのない文を、部品から組み立てる練習です。<br>
     キー：<b>スペース</b>＝再生/停止 ・ <b>←→</b>＝前/次 ・ <b>1 2 3</b>＝○△× ・ <b>R</b>＝もう一度聞く</div>
   </div>
   <div id="tab-list" style="display:none;">
@@ -183,7 +183,7 @@ function stTag(it){
 }
 function renderStats(){
   if (mpVal('mpMode') === 'mix') {
-    document.getElementById('stats').innerHTML = '🔀 組み替え：使う塊 <b>'+mixPool().length+'</b>個 × 頭 <b>'+MIX_HEADS.length+'</b>個 ・ 今回 <b style="color:var(--green)">○'+MIXST.ok+'</b> <b style="color:var(--yellow)">△'+MIXST.mid+'</b> <b style="color:var(--red)">×'+MIXST.ng+'</b>（組み替えの○△×は保存しません）';
+    document.getElementById('stats').innerHTML = '🔀 組み替え：使う塊 <b>'+mixPool().length+'</b>個 × 頭 <b>'+MIX_HEADS.length+'</b>個 ・ 今回 <b style="color:var(--green)">○'+MIXST.ok+'</b> <b style="color:var(--yellow)">△'+MIXST.mid+'</b> <b style="color:var(--red)">×'+MIXST.ng+'</b> ・ 苦手な塊 <b style="color:var(--red)">'+Object.keys(mixW()).length+'</b>個（出やすくなっています）';
     return;
   }
   const p = pool(); let ok=0, mid=0, ng=0;
@@ -274,12 +274,40 @@ function mixJp(h, c, cj){
 }
 
 function mixPool(){ return pool().filter(it=>MIX_HEADS.includes(it.h)); }
+// 言えなかった塊は「苦手度」を覚えておき、次から出やすくする（○で下がる）
+function mixW(){ if (!status.__mixw) status.__mixw = {}; return status.__mixw; }
+function pickMixChunk(chunks){
+  const W = mixW();
+  const ws = chunks.map(it=>1 + Math.min(W[it.c]||0, 6)*1.5);
+  let r = Math.random()*ws.reduce((a,b)=>a+b,0);
+  for (let i=0;i<chunks.length;i++){ r -= ws[i]; if (r <= 0) return chunks[i]; }
+  return chunks[chunks.length-1];
+}
+// 同じ塊を、別の頭で組み直した問題を1つ作る
+function mixRetry(it){
+  const base = ITEMS.find(x=>x.c===it.c && MIX_HEADS.includes(x.h));
+  if (!base) return null;
+  for (let k=0;k<40;k++){
+    const h = MIX_HEADS[Math.floor(Math.random()*MIX_HEADS.length)];
+    if (h===base.h || h===it.h) continue;
+    if (/\bme\b/i.test(it.c)) continue;
+    if (MIX_YOU.has(h) && /\b(my|myself|you|your)\b/i.test(it.c)) continue;
+    if ((h === "I didn't") && /^be\b/.test(it.c)) continue;
+    if (/\banything\b/.test(it.c) && !/^(I'm not going to|I can't|I didn't|Why would I|Don't|I'm trying not to)$/.test(h)) continue;
+    if (!mixOk(h, it.c)) continue;
+    const en = h + ' ' + it.c + (/^(How do I|Why would I|Why don't you)$/.test(h) ? '?' : '.');
+    if (KEYMAP[en] && !KEYMAP[en].mix) continue;
+    KEYMAP[en] = {i:base.i, s:base.s, h, c:it.c, en, cj:it.cj, jp:mixJp(h, it.c, it.cj), ph:hcue(h), pc:it.cj, mk:false, mix:true};
+    return en;
+  }
+  return null;
+}
 function makeMix(n){
   const chunks = mixPool(); if (!chunks.length) return [];
   const out = []; let tries = 0;
   while (out.length < n && tries < n*30) {
     tries++;
-    const it = chunks[Math.floor(Math.random()*chunks.length)];
+    const it = pickMixChunk(chunks);
     const h = MIX_HEADS[Math.floor(Math.random()*MIX_HEADS.length)];
     if (h === it.h) continue;
     if (/\bme\b/i.test(it.c)) continue;
@@ -403,8 +431,17 @@ function mpJudge(s){
   if (!it) return;
   if (it.mix) {
     MIXST[s]++;
-    if (s !== 'ok') MP.queue.splice(Math.min(MP.qi + (s==='ng' ? 8+Math.floor(Math.random()*8) : 15+Math.floor(Math.random()*16)), MP.queue.length), 0, MP.cur);
-    renderStats(); mpNext(); return;
+    const W = mixW();
+    if (s === 'ok') { if (W[it.c]) { W[it.c] = Math.max(0, W[it.c]-1); if (!W[it.c]) delete W[it.c]; } }
+    else {
+      W[it.c] = (W[it.c]||0) + (s==='ng' ? 2 : 1);
+      // 同じ文を忘れたころにもう一度
+      MP.queue.splice(Math.min(MP.qi + (s==='ng' ? 8+Math.floor(Math.random()*8) : 15+Math.floor(Math.random()*16)), MP.queue.length), 0, MP.cur);
+      // 同じ塊を別の頭でもう一度（さらに後ろ）
+      const again = mixRetry(it);
+      if (again) MP.queue.splice(Math.min(MP.qi + 20+Math.floor(Math.random()*15), MP.queue.length), 0, again);
+    }
+    scheduleSave(); renderStats(); mpNext(); return;
   }
   const st = status[it.en] || {w:1.5, n:0};
   st.s = s; st.n = (st.n||0) + 1; st.t = Date.now();
