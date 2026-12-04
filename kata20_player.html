@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ツッコミの型20 - 空白を入れ替えて言う</title>
+<style>
+  :root{--bg:#14110f;--panel:#1c1815;--panel2:#231e1a;--amber:#ff8c2e;--amber-dim:#c4691a;--amber-deep:#7a4518;--text:#ede5d8;--text-dim:#968d7f;--line:#2e2822;--green:#4ade80;--red:#ff8080;--yellow:#ffd166;--blue:#9cc4ff;--purple:#c9a8e8;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;padding:16px 16px 60px;}
+  .wrap{max-width:720px;margin:0 auto;}
+  a.back{color:var(--text-dim);font-size:13px;text-decoration:none;display:inline-block;margin-bottom:12px;border:1px solid var(--line);border-radius:99px;padding:4px 12px;}
+  .eyebrow{font-size:11px;letter-spacing:.2em;color:var(--amber-dim);font-weight:700;}
+  h1{font-size:24px;margin:4px 0 6px;} h1 span{color:var(--yellow);}
+  .lead{font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;} .lead b{color:var(--amber);}
+  .tabs{display:flex;gap:6px;margin:0 0 14px;}
+  .tabbtn{flex:1;background:var(--panel);border:1px solid var(--amber-deep);color:var(--text-dim);border-radius:12px;padding:11px 4px;font-size:13px;font-weight:700;cursor:pointer;}
+  .tabbtn.on{background:var(--amber);border-color:var(--amber);color:#1a1208;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;}
+  .row label{font-size:11px;color:var(--text-dim);display:flex;flex-direction:column;gap:3px;}
+  select{background:var(--panel);color:var(--text);border:1px solid var(--amber-deep);border-radius:8px;padding:6px 10px;font-size:13px;}
+  .stats{font-size:12px;color:var(--text-dim);margin-bottom:12px;} .stats b{color:var(--text);}
+  .card{background:var(--panel);border:2px solid var(--amber-deep);border-radius:18px;padding:18px 16px;margin-bottom:14px;}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+  .tag{font-size:11px;border-radius:999px;padding:3px 10px;border:1px solid var(--amber-dim);color:var(--amber);}
+  .tag.kata{border-color:#3d5a80;color:var(--blue);font-size:12.5px;font-weight:700;}
+  .tag.lv{border-color:#6b4f8a;color:var(--purple);}
+  .tag.src{border-color:#2f5a35;color:var(--green);}
+  .tag.st-ok{border-color:#2f5a35;color:var(--green);} .tag.st-mid{border-color:#6b5a1f;color:var(--yellow);} .tag.st-ng{border-color:#6b2f2f;color:var(--red);}
+  .lbl{font-size:11px;color:var(--text-dim);letter-spacing:.1em;margin-top:6px;}
+  .scene{font-size:13.5px;color:var(--text-dim);margin:2px 0 8px;}
+  .say{font-size:24px;font-weight:800;line-height:1.4;margin:2px 0 12px;}
+  .q{font-size:22px;font-weight:800;line-height:1.6;color:var(--blue);}
+  .q .blank{display:inline-block;border-bottom:3px solid var(--yellow);color:transparent;margin:0 2px;line-height:1.2;}
+  .q .fill{color:var(--yellow);}
+  .q .allhide{color:var(--text-dim);font-size:15px;font-weight:700;}
+  .ans{margin-top:12px;padding:12px 14px;background:var(--panel2);border-radius:12px;display:none;}
+  .ans.show{display:block;}
+  .ans .sub{font-size:12.5px;color:var(--text-dim);margin-top:4px;}
+  .swaps{margin-top:12px;display:none;} .swaps.show{display:block;}
+  .swap-h{font-size:12px;color:var(--text-dim);margin-bottom:6px;}
+  .swap{display:flex;gap:8px;align-items:baseline;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14.5px;line-height:1.5;}
+  .swap:hover{background:var(--panel2);} .swap.cur{background:#2a2219;}
+  .swap .e{color:var(--blue);font-weight:700;} .swap .e .fill{color:var(--yellow);}
+  .swap .j{color:var(--text-dim);font-size:12.5px;margin-left:auto;text-align:right;}
+  .tryit{font-size:13px;color:var(--purple);margin-top:10px;}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;}
+  .btn.main{background:var(--amber);color:#1a1208;} .btn.sub{background:var(--panel2);color:var(--text);border:1px solid var(--amber-deep);}
+  .judge{display:none;gap:8px;margin-top:12px;}
+  .judge button{flex:1;border:none;border-radius:12px;padding:14px 6px;font-size:16px;font-weight:800;cursor:pointer;}
+  .judge small{display:block;font-size:10.5px;font-weight:400;opacity:.75;margin-top:2px;}
+  .j-ok{background:#2f4a30;color:#b3ffb8;} .j-mid{background:#4f4420;color:#ffe9a8;} .j-ng{background:#5a3030;color:#ffb3b3;}
+  .think{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px;} .think i{display:block;height:100%;width:0;background:var(--amber-dim);}
+  .prog{display:flex;justify-content:space-between;font-size:12px;color:var(--text-dim);margin-top:12px;}
+  .ctl{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px;}
+  .ctl .btn{min-width:56px;font-size:18px;}
+  .kgroup{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 12px 6px;margin-bottom:10px;}
+  .kgroup .kh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;}
+  .kgroup .kf{font-size:17px;font-weight:800;color:var(--blue);}
+  .kgroup .kc{font-size:12px;color:var(--amber);border:1px solid var(--amber-deep);border-radius:99px;padding:2px 8px;}
+  .kgroup .km{font-size:12px;color:var(--text-dim);}
+  .krow{display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-top:1px solid var(--line);font-size:13.5px;}
+  .krow input{margin-top:4px;transform:scale(1.15);}
+  .krow .t{flex:1;line-height:1.55;cursor:pointer;} .krow .t b{color:var(--blue);} .krow .t .fill{color:var(--yellow);}
+  .krow .t small{color:var(--text-dim);}
+  .krow .st{min-width:18px;text-align:center;font-weight:800;}
+  .login-overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .login-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px 24px;max-width:360px;width:100%;text-align:center;}
+  .login-box h2{font-size:18px;margin:0 0 6px;} .login-box p{font-size:12px;color:var(--text-dim);margin:0 0 20px;}
+  .login-box input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;text-align:center;margin-bottom:12px;}
+  .login-box button{width:100%;background:var(--amber);border:none;color:#1a1208;font-weight:700;border-radius:8px;padding:12px;font-size:14px;cursor:pointer;}
+  .login-status{font-size:11px;color:var(--text-dim);margin-top:10px;min-height:14px;}
+  .sync-badge{position:fixed;top:10px;right:10px;font-size:11px;color:var(--text-dim);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 10px;z-index:10;cursor:pointer;display:none;}
+</style>
+</head>
+<body>
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>ツッコミの型20</h2>
+    <p>合言葉を入れると、○△×の記録が他の端末とも同期されます</p>
+    <input id="passInput" placeholder="合言葉">
+    <button id="loginBtn">開始する</button>
+    <div class="login-status" id="loginStatus"></div>
+  </div>
+</div>
+<div class="sync-badge" id="syncBadge"></div>
+
+<div class="wrap">
+  <a class="back" href="index.html">← 一覧へ</a>
+  <div class="eyebrow">TSUKKOMI KATA</div>
+  <h1>ツッコミの型<span>20</span></h1>
+  <div class="lead">
+    第3話の牛沢節のツッコミから取った型です。<b>型（青）は見えたまま</b>、黄色い線の所を入れて言います。答えのあとに、同じ型の入れ替え例が並びます。<br>
+    ○が2回続いた問題は、次から<b>型も隠れて</b>日本語だけで出ます。△や×で元に戻ります。
+  </div>
+
+  <div class="tabs">
+    <button class="tabbtn on" data-tab="drill">★ 覚える</button>
+    <button class="tabbtn" data-tab="list">📖 型と入れ替え一覧</button>
+  </div>
+
+  <div id="tabDrill">
+    <div class="row">
+      <label>出す順番
+        <select id="sOrder">
+          <option value="random" selected>ランダム(1周で全部)</option>
+          <option value="weak">苦手を優先</option>
+          <option value="kata">型ごと(1→20)</option>
+        </select>
+      </label>
+      <label>考える時間
+        <select id="sThink">
+          <option value="3000">3秒</option>
+          <option value="5000" selected>5秒</option>
+          <option value="8000">8秒</option>
+          <option value="12000">12秒</option>
+        </select>
+      </label>
+      <label>英語の回数
+        <select id="sRep">
+          <option value="1">1回</option>
+          <option value="2" selected>2回</option>
+          <option value="3">3回</option>
+        </select>
+      </label>
+      <label>速さ
+        <select id="sRate">
+          <option value="0.8">遅め</option>
+          <option value="0.95" selected>ふつう</option>
+          <option value="1.1">速め</option>
+        </select>
+      </label>
+      <label>隠し方
+        <select id="sHide">
+          <option value="auto" selected>自動(○2回で型も隠す)</option>
+          <option value="part">いつも線の所だけ</option>
+          <option value="all">いつも型も隠す</option>
+        </select>
+      </label>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <div id="stage"></div>
+      <div class="judge" id="judgeRow">
+        <button class="j-ok" id="jOk">○<small>言えた</small></button>
+        <button class="j-mid" id="jMid">△<small>半分</small></button>
+        <button class="j-ng" id="jNg">×<small>出ない</small></button>
+      </div>
+      <div class="prog"><span>周回 <b id="pCycle">1</b></span><span><b id="pDone">0</b> / <b id="pTotal">0</b></span></div>
+      <div class="ctl">
+        <button class="btn sub" id="bPrev">⏮</button>
+        <button class="btn main" id="bPlay">▶</button>
+        <button class="btn sub" id="bNext">⏭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tabList" style="display:none;">
+    <div class="btns" style="margin-bottom:10px;">
+      <button class="btn sub" id="bAll">全部チェック</button>
+      <button class="btn sub" id="bNone">全部外す</button>
+    </div>
+    <div class="stats">チェックが付いている問題だけ「★ 覚える」に出ます。英語をタップで読み上げ。<span style="color:var(--green)">台本</span>＝第3話で実際に使ったもの。</div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+// t=型の番号、en=［］が入れ替える所、jp=言いたいこと、sc=場面、s=1は台本(第3話)で実際に使ったもの
+const KATA = [
+ {t:1,  cue:'例え「〜かよ」',        f:'What is this, a ___?',                         mean:'状況を何かに例えてツッコむ'},
+ {t:2,  cue:'日本なら',              f:'In Japan, ___!',                               mean:'日本と比べてツッコむ'},
+ {t:3,  cue:'〜のせい',              f:"That was the ___'s fault.",                    mean:'自分の失敗を物のせいにする'},
+ {t:4,  cue:'〜じゃねえ、〜してるだけ', f:"I'm not ___. I'm just ___.",                  mean:'悪くないふりの言い訳'},
+ {t:5,  cue:'すいません、〜いいすか',   f:'Excuse me, would you mind ___?',              mean:'丁寧な犯人'},
+ {t:6,  cue:'〜あんじゃん、いただき',   f:"Oh, ___. Thank you, I'll take it.",           mean:'見つけた物を当然のようにもらう'},
+ {t:7,  cue:'〜すな〜すな（連呼）',     f:"Don't ___, don't ___!",                       mean:'あわてて2回言う'},
+ {t:8,  cue:'〜みたいに言うな',        f:"Don't say it like ___.",                       mean:'言い方にツッコむ'},
+ {t:9,  cue:'お前がやれ',             f:'___? You ___.',                               mean:'言われた事を言い返す'},
+ {t:10, cue:'最初から〜だった',        f:"I didn't ___. It was ___ from the start.",     mean:'バレバレの言い訳'},
+ {t:11, cue:'初めて〜',               f:"That's the first time ___.",                   mean:'変な出来事にツッコむ'},
+ {t:12, cue:'誰だよ〜',               f:'Who ___?',                                    mean:'犯人探し（だいたい自分）'},
+ {t:13, cue:'今〜すな',               f:"Don't ___ now.",                               mean:'タイミングにツッコむ'},
+ {t:14, cue:'〜できるかっての',        f:"___? Like I'd ever ___.",                      mean:'無茶な指示にツッコむ'},
+ {t:15, cue:'ドヤ「〜くない？」',       f:"Did you see that? Wasn't I ___?",              mean:'うまくいった時に自慢'},
+ {t:16, cue:'おれが〜される',          f:"I'm the one who'll ___.",                      mean:'自分が損する心配'},
+ {t:17, cue:'〜した方が早い',          f:"It's faster to ___.",                          mean:'ルールを無視する'},
+ {t:18, cue:'「〜？」おれ〜だぞ',       f:"___? I'm a ___, you know.",                   mean:'言われた事に立場で言い返す'},
+ {t:19, cue:'〜でいいわ',             f:"Oh, ___. This'll do.",                         mean:'適当に決める'},
+ {t:20, cue:'聞いてねえぞ',            f:'___? Nobody told me about this.',             mean:'予想外の事にツッコむ'}
+];
+const DATA = [
+ {t:1, en:'What is this, a [delivery order]?', jp:'出前かよ', sc:'警察とヤンキーを電話で呼ばれた', s:1},
+ {t:1, en:'What is this, a [packed Monday train]?', jp:'月曜の満員電車かよ', sc:'怒った敵が大勢いる', s:1},
+ {t:1, en:'What is this, a [theme park]?', jp:'テーマパークかよ', sc:'人が行列を作っている'},
+ {t:1, en:'What is this, a [cooking show]?', jp:'料理番組かよ', sc:'キッチンで長々と説明が始まった'},
+
+ {t:2, en:'In Japan, [we use the doorbell]!', jp:'日本ならインターホンなのよ！', sc:'「コンコン」と口で言われた', s:1},
+ {t:2, en:"In Japan, [everybody would've moved out of my way]!", jp:'日本だったら全員よけてくれたのによ！', sc:'パトカーなのに誰もよけない', s:1},
+ {t:2, en:'In Japan, [this thing would fail inspection]!', jp:'日本なら車検で一発アウトだぞ！', sc:'煙が出ているボロボロの車', s:1},
+ {t:2, en:'In Japan, [grandmas carry nothing but candy]!', jp:'日本のばあちゃん、飴しか持ってねえのよ！', sc:'おばあちゃんが銃を持っている', s:1},
+
+ {t:3, en:"That was the [wind]'s fault.", jp:'風のせいだからな', sc:'飛行機が墜落した', s:1},
+ {t:3, en:"That was the [bulldozer]'s fault.", jp:'今のはブルドーザーが悪い', sc:'ブルドーザーに車を持ち上げられて失敗', s:1},
+ {t:3, en:"That was the [fence]'s fault.", jp:'フェンスのせいだ', sc:'フェンスに突っ込んだ', s:1},
+ {t:3, en:"That was the [controller]'s fault.", jp:'コントローラーのせいだ', sc:'操作をミスした'},
+
+ {t:4, en:"I'm not [drunk]. I'm just [delivering stuff].", jp:'飲んでねえわ。運んでるだけだわ', sc:'「飲酒運転するなら、もっとうまくやれ！」', s:1},
+ {t:4, en:"I'm not [ignoring you]. I'm just [reading the subtitles].", jp:'無視してねえのよ。字幕読んでるだけなのよ', sc:'「無視してんじゃねえぞ」と怒られた', s:1},
+ {t:4, en:"I'm not [stealing it]. I'm just [borrowing it].", jp:'盗んでねえよ。借りてるだけ', sc:'人の車に乗り込んだ'},
+ {t:4, en:"I'm not [lost]. I'm just [taking the long way].", jp:'迷ってねえよ。遠回りしてるだけ', sc:'目的地と逆に走っている'},
+
+ {t:5, en:'Excuse me, would you mind [getting out]?', jp:'すいません、降りてもらっていいすか', sc:'いい車に人が乗っている', s:1},
+ {t:5, en:'Excuse me, would you mind [moving your car]?', jp:'すいません、車どけてもらっていいすか', sc:'道をふさいでいる車がいる'},
+ {t:5, en:'Excuse me, would you mind [handing that over]?', jp:'すいません、それ渡してもらっていいすか', sc:'敵がいい武器を持っている'},
+ {t:5, en:'Excuse me, would you mind [not shooting me]?', jp:'すいません、撃たないでもらっていいすか', sc:'いきなり撃たれた'},
+
+ {t:6, en:"Oh, [a shotgun on the floor]. Thank you, I'll take it.", jp:'ショットガン落ちてんじゃん。いただきます', sc:'床に銃が落ちている', s:1},
+ {t:6, en:"Oh, [a cop car]. Thank you, I'll take it.", jp:'パトカーあんじゃん。いただきます', sc:'誰も乗っていないパトカー', s:1},
+ {t:6, en:"Oh, [a nice truck]. Thank you, I'll take it.", jp:'いいトラックあんじゃん。いただきます', sc:'かっこいいトラックが止まっている'},
+ {t:6, en:"Oh, [free money]. Thank you, I'll take it.", jp:'金落ちてんじゃん。いただきます', sc:'倒した敵がお金を落とした'},
+
+ {t:7, en:"Don't [shoot], don't [shoot]!", jp:'撃つな撃つな！', sc:'撃たれ始めた', s:1},
+ {t:7, en:"Don't [burn it], don't [burn it]!", jp:'燃やすな燃やすな！', sc:'停めた車に火をつけられそう', s:1},
+ {t:7, en:"Don't [shake it], don't [shake it]!", jp:'揺らすな揺らすな！', sc:'危ない荷物を積んで運転中', s:1},
+ {t:7, en:"Don't [follow me], don't [follow me]!", jp:'ついてくんなついてくんな！', sc:'警察が追いかけてくる'},
+
+ {t:8, en:"Don't say it like [a pizza shop].", jp:'ピザ屋みたいに言うな', sc:'「コカインを配達しろ」と軽く言われた', s:1},
+ {t:8, en:"Don't say it like [it's nothing].", jp:'なんでもないみたいに言うな', sc:'とんでもない事をさらっと言われた'},
+ {t:8, en:"Don't say it like [it's my fault].", jp:'おれのせいみたいに言うな', sc:'失敗を責められた'},
+ {t:8, en:"Don't say it like [a waiter].", jp:'店員みたいに言うな', sc:'敵がやけに丁寧に脅してくる'},
+
+ {t:9, en:'[Jump]? You [jump].', jp:'飛べ？お前が飛べよ', sc:'「飛べ！」と言われた', s:1},
+ {t:9, en:'[Fly it]? You [fly it].', jp:'飛ばせ？お前が飛ばせよ', sc:'「早くしろ」と飛行機の操縦を急かされた', s:1},
+ {t:9, en:'[Drive]? You [drive].', jp:'運転しろ？お前がしろよ', sc:'運転を任された'},
+ {t:9, en:'[Hurry up]? You [hurry up].', jp:'急げ？お前が急げよ', sc:'仲間に「急げ」と言われた'},
+
+ {t:10, en:"I didn't [hit it]. It was [dented] from the start.", jp:'当たってない。最初からへこんでた', sc:'ぶつけながら駐車した', s:1},
+ {t:10, en:"I didn't [break it]. It was [broken] from the start.", jp:'壊してない。最初から壊れてた', sc:'物を壊してしまった'},
+ {t:10, en:"I didn't [steal it]. It was [mine] from the start.", jp:'盗んでない。最初からおれのだった', sc:'「それ俺の車だぞ！」'},
+ {t:10, en:"I didn't [crash]. It was [like this] from the start.", jp:'事故ってない。最初からこうだった', sc:'車がボロボロになっている'},
+
+ {t:11, en:"That's the first time [I've agreed with an enemy].", jp:'初めて敵と意見が合ったわ', sc:'敵が自分と同じ事を言った', s:1},
+ {t:11, en:"That's the first time [I've landed a plane].", jp:'初めて飛行機着陸できたわ', sc:'やっと着陸できた'},
+ {t:11, en:"That's the first time [a grandma has pulled a gun on me].", jp:'初めてばあちゃんに銃向けられたわ', sc:'おばあちゃんに銃を向けられた'},
+ {t:11, en:"That's the first time [the cops have helped me].", jp:'初めて警察に助けられたわ', sc:'警察が敵を倒してくれた'},
+
+ {t:12, en:'Who [called these guys]?', jp:'誰が呼んだのよ', sc:'敵がどんどん増える', s:1},
+ {t:12, en:'Who [did this to my car]?', jp:'誰よ、おれの車こんなにしたの', sc:'自分の車がボロボロ（やったのは自分）', s:1},
+ {t:12, en:'Who [parked here]?', jp:'誰だよ、ここに停めたの', sc:'止まっている車にぶつかった'},
+ {t:12, en:'Who [built this road]?', jp:'誰だよ、この道作ったの', sc:'カーブで事故った'},
+
+ {t:13, en:"Don't [confess] now.", jp:'今告白すな', sc:'撃ち合いの最中に仲間が告白を始めた', s:1},
+ {t:13, en:"Don't [call me] now.", jp:'今電話すな', sc:'追われている最中に電話が鳴った'},
+ {t:13, en:"Don't [die] now.", jp:'今死ぬな', sc:'仲間がやられそう'},
+ {t:13, en:"Don't [stop] now.", jp:'今止まるな', sc:'逃げている途中で車が止まった'},
+
+ {t:14, en:"[Chase a plane on a bike]? Like I'd ever [catch it].", jp:'飛行機をバイクで？追いつくかよ', sc:'バイクで飛行機を追えと言われた', s:1},
+ {t:14, en:"[Outrun five cop cars]? Like I'd ever [make it].", jp:'パトカー5台から逃げる？無理だろ', sc:'星が増えて警察が大勢来た'},
+ {t:14, en:"[Land on that tiny runway]? Like I'd ever [pull that off].", jp:'あの短い滑走路に着陸？できるかよ', sc:'着陸しろと言われた'},
+ {t:14, en:"[Swim to that island]? Like I'd ever [get there].", jp:'あの島まで泳ぐ？着くかよ', sc:'海に落ちて島が遠い'},
+
+ {t:15, en:"Did you see that? Wasn't I [good]?", jp:'今の見た？おれうまくない？', sc:'うまく撃てた', s:1},
+ {t:15, en:"Did you see that? Wasn't I [cool]?", jp:'今の見た？かっこよくない？', sc:'かっこいいジャンプが決まった'},
+ {t:15, en:"Did you see that? Wasn't I [amazing]?", jp:'今の見た？すごくない？', sc:'ギリギリで逃げ切った'},
+ {t:15, en:"Did you see that? Wasn't I [a genius]?", jp:'今の見た？天才じゃない？', sc:'たまたまうまくいった'},
+
+ {t:16, en:"I'm the one who'll [get yelled at].", jp:'おれが怒られるのよ', sc:'仲間が人質を殺しそう', s:1},
+ {t:16, en:"I'm the one who'll [pay for it].", jp:'おれが払わされるのよ', sc:'人の物を壊した'},
+ {t:16, en:"I'm the one who'll [get blamed].", jp:'おれのせいにされるのよ', sc:'仲間が勝手に暴れている'},
+ {t:16, en:"I'm the one who'll [get arrested].", jp:'おれが捕まるのよ', sc:'仲間が警察の前で騒いでいる'},
+
+ {t:17, en:"It's faster to [walk].", jp:'歩いた方が早いわ', sc:'渋滞にはまった', s:1},
+ {t:17, en:"It's faster to [swim].", jp:'泳いだ方が早いわ', sc:'船が遅い'},
+ {t:17, en:"It's faster to [steal a new car].", jp:'新しい車盗んだ方が早いわ', sc:'車が壊れて動かない'},
+ {t:17, en:"It's faster to [just jump].", jp:'飛び降りた方が早いわ', sc:'階段が長い'},
+
+ {t:18, en:"[Get lost]? I'm a [customer], you know.", jp:'失せろ？客だぞ、おれ', sc:'店で「失せろ」と言われた', s:1},
+ {t:18, en:"[Court]? I'm a [cop], you know.", jp:'裁判？おれ警察だぞ', sc:'パトカーに乗っているのに「訴えるぞ」と言われた', s:1},
+ {t:18, en:"[Leave]? I'm a [guest], you know.", jp:'帰れ？客だぞ、おれ', sc:'人の家で「出てけ」と言われた'},
+ {t:18, en:"[Shut up]? I'm a [YouTuber], you know.", jp:'黙れ？おれユーチューバーだぞ', sc:'「黙れ」と言われた'},
+
+ {t:19, en:"Oh, [the sea]. This'll do.", jp:'海あんじゃん。ここでいいわ', sc:'目立たない所で車を壊せと言われた', s:1},
+ {t:19, en:"Oh, [a toll booth]. This'll do.", jp:'料金所。ここでいいか', sc:'車をぶつける場所を探している', s:1},
+ {t:19, en:"Oh, [a knife]. This'll do.", jp:'ナイフ。これでいいか', sc:'武器を選んでいる', s:1},
+ {t:19, en:"Oh, [a bike]. This'll do.", jp:'自転車。これでいいわ', sc:'乗り物を探している'},
+
+ {t:20, en:"[I'm sinking too]? Nobody told me about this.", jp:'おれも沈んでんじゃん。聞いてねえぞ', sc:'車と一緒に自分も沈んだ', s:1},
+ {t:20, en:"[Alligators]? Nobody told me about this.", jp:'ワニ？聞いてねえぞ', sc:'湿地でワニが出てきた'},
+ {t:20, en:"[Five stars]? Nobody told me about this.", jp:'星5つ？聞いてねえぞ', sc:'急に手配度が最大になった'},
+ {t:20, en:"[A boss fight]? Nobody told me about this.", jp:'ボス戦？聞いてねえぞ', sc:'いきなり強い敵が出てきた'}
+];
+
+DATA.forEach((d,i)=>{ d.id = d.t+'-'+i; });
+const KMAP = {}; KATA.forEach(k=>KMAP[k.t]=k);
+const byId = {}; DATA.forEach(d=>byId[d.id]=d);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plain = en => en.replace(/[\[\]]/g,'');
+function enHtml(en, mode){
+  if (mode === 'all') return '<span class="allhide">（型も隠れています。日本語と型の名前から言ってみる）</span>';
+  return esc(en).replace(/\[([^\]]+)\]/g, (m,w)=> mode==='fill' ? '<span class="fill">'+w+'</span>' : '<span class="blank">'+w+'</span>');
+}
+
+// ===== 読み上げ =====
+let enVoice = null;
+function loadVoices(){
+  const vs = speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
+  enVoice = vs.find(v=>/Google US English/i.test(v.name)) || vs.find(v=>/Samantha|Aria|Jenny|Guy/i.test(v.name)) || vs[0] || null;
+}
+try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch(e){}
+function speakEn(text){ try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=+val('sRate'); if (enVoice) u.voice=enVoice; speechSynthesis.speak(u); } catch(e){} }
+
+// ===== 記録(同期) =====
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyU-Nz-INLqD-OaBoETh9hDVWxILeNL4JsnMCeEQZrUpkl3eFc3D6vTBi2VtQcCG_BC/exec';
+const APP_KEY = 'kata20';
+const LOCAL_USER_KEY = 'phraseAppUser_v1';
+let currentUser = null, saveTimer = null, rec = {};
+function R(id){ if (!rec[id]) rec[id] = {on:true, s:null, c:0, w:1.5, streak:0}; return rec[id]; }
+function scheduleSave(){ clearTimeout(saveTimer); setSync('保存中...'); saveTimer = setTimeout(save, 600); try{ localStorage.setItem('kata20_rec', JSON.stringify(rec)); }catch(e){} }
+function save(retry){
+  if (!currentUser) return;
+  fetch(GAS_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({action:'save', user: APP_KEY+':'+currentUser, data: JSON.stringify({rec})})})
+  .then(r=>r.json()).then(res=>{ if (res && res.error) throw new Error(res.error); setSync('保存済み'); })
+  .catch(()=>{ if (!retry){ setSync('保存リトライ中...'); setTimeout(()=>save(true),1500); } else setSync('⚠保存失敗 タップで再試行'); });
+}
+function load(user){
+  return fetch(GAS_URL+'?action=load&user='+encodeURIComponent(APP_KEY+':'+user)).then(r=>r.json()).then(res=>{
+    try { const p = JSON.parse(res.data || '{}'); rec = p.rec || {}; } catch(e){ rec = {}; }
+  });
+}
+function setSync(t){ const b = document.getElementById('syncBadge'); b.style.display='block'; b.textContent = t; }
+
+// ===== ドリル =====
+const S = {queue:[], qi:0, cur:null, playing:false, token:0, cycle:1, waiting:false, timers:[], raf:null};
+function val(id){ return document.getElementById(id).value; }
+function items(){ return DATA.filter(d=>R(d.id).on); }
+function build(){
+  let arr = items().slice(); const o = val('sOrder');
+  if (o === 'weak') arr = arr.map(d=>({d, k: Math.random() - Math.min(R(d.id).w,5)*0.3})).sort((a,b)=>a.k-b.k).map(x=>x.d);
+  else if (o === 'random') { for (let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } }
+  S.queue = arr.map(d=>d.id); S.qi = 0;
+}
+function clear(){ S.token++; S.timers.forEach(clearTimeout); S.timers=[]; if (S.raf) cancelAnimationFrame(S.raf); S.raf=null; try{ speechSynthesis.cancel(); }catch(e){} }
+function wait(ms, tok){ return new Promise(res=>{ S.timers.push(setTimeout(()=>res(tok===S.token), ms)); }); }
+function say(text, tok){
+  return new Promise(res=>{
+    if (tok !== S.token) return res(false);
+    let done=false; const fin=()=>{ if(done) return; done=true; res(tok===S.token); };
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=+val('sRate'); if (enVoice) u.voice=enVoice;
+      u.onend=fin; u.onerror=fin; S.timers.push(setTimeout(fin, 2500 + text.length*110/u.rate)); speechSynthesis.speak(u);
+    } catch(e){ fin(); }
+  });
+}
+function hideMode(d){ const h = val('sHide'); if (h==='all') return 'all'; if (h==='part') return 'part'; return R(d.id).streak>=2 ? 'all' : 'part'; }
+function swapsHtml(d){
+  const K = KMAP[d.t];
+  return '<div class="swap-h">この型の入れ替え ・ <b style="color:var(--blue)">'+esc(K.f)+'</b> '+esc(K.mean)+'</div>'+
+    DATA.filter(x=>x.t===d.t).map(x=>'<div class="swap'+(x===d?' cur':'')+'" data-id="'+x.id+'"><span class="e">🔊 '+enHtml(x.en,'fill')+'</span><span class="j">'+esc(x.jp)+'</span></div>').join('');
+}
+function render(show){
+  const box = document.getElementById('stage');
+  const d = S.cur && byId[S.cur];
+  if (!d){ box.innerHTML = items().length ? '<div class="scene" style="margin:30px 0;text-align:center">▶ を押すとスタート</div>' : '<div class="scene" style="margin:30px 0;text-align:center">チェックが付いた問題がありません。「📖 型と入れ替え一覧」で付けてください。</div>'; renderCtl(); return; }
+  const r = R(d.id), K = KMAP[d.t], hm = hideMode(d);
+  const st = r.s ? {ok:['st-ok','○'], mid:['st-mid','△'], ng:['st-ng','×']}[r.s] : null;
+  box.innerHTML =
+    '<div class="tags"><span class="tag kata">型'+d.t+' '+esc(K.cue)+'</span>'+(hm==='all'?'<span class="tag lv">型も隠す</span>':'')+(d.s?'<span class="tag src">台本</span>':'')+
+      (st?'<span class="tag '+st[0]+'">'+st[1]+' ('+r.c+'回)</span>':'<span class="tag">未</span>')+'</div>'+
+    '<div class="lbl">場面</div><div class="scene">'+esc(d.sc)+'</div>'+
+    '<div class="lbl">言いたいこと</div><div class="say">「'+esc(d.jp)+'」</div>'+
+    '<div class="q" id="q">'+enHtml(d.en, show?'fill':hm)+'</div>'+
+    (show?'':'<div class="think"><i id="bar"></i></div>')+
+    '<div class="ans'+(show?' show':'')+'" id="ans"><div class="sub">🔊 英語をタップでもう一度</div>'+
+      (hm==='all'?'<div class="tryit">言えたら、中身を自分で変えてもう1回言ってみる</div>':'')+'</div>'+
+    '<div class="swaps'+(show?' show':'')+'" id="swaps">'+swapsHtml(d)+'</div>'+
+    (show?'':'<div class="btns"><button class="btn sub" id="bReveal">答えを見る</button></div>');
+  document.getElementById('q').onclick = ()=>{ if (document.getElementById('ans').classList.contains('show')) speakEn(plain(d.en)); };
+  box.querySelectorAll('.swap[data-id]').forEach(x=>x.onclick = ()=>speakEn(plain(byId[x.dataset.id].en)));
+  const bv = document.getElementById('bReveal'); if (bv) bv.onclick = ()=>{ clear(); reveal(d); speakEn(plain(d.en)); S.waiting = true; renderCtl(); };
+  renderCtl();
+}
+function reveal(d){
+  document.getElementById('q').innerHTML = enHtml(d.en,'fill');
+  document.getElementById('ans').classList.add('show');
+  document.getElementById('swaps').classList.add('show');
+  const bar = document.getElementById('bar'); if (bar) bar.style.width='100%';
+  const bv = document.getElementById('bReveal'); if (bv) bv.remove();
+}
+function runBar(ms, tok){
+  const bar = document.getElementById('bar'); if (!bar) return; const t0 = performance.now();
+  const step = ()=>{ if (tok!==S.token) return; const r=Math.min(1,(performance.now()-t0)/ms); bar.style.width=(r*100)+'%'; if (r<1) S.raf=requestAnimationFrame(step); };
+  step();
+}
+async function sequence(){
+  clear(); const tok = S.token, d = S.cur && byId[S.cur]; if (!d) return;
+  S.waiting = false; render(false);
+  const think = +val('sThink'); runBar(think, tok);
+  if (!await wait(think, tok)) return;
+  reveal(d);
+  const rep = +val('sRep');
+  for (let i=0;i<rep;i++){ if (!await say(plain(d.en), tok)) return; if (i<rep-1 && !await wait(600, tok)) return; }
+  S.waiting = true; renderCtl();
+}
+function loadNext(){
+  while (S.qi < S.queue.length && !(byId[S.queue[S.qi]] && R(S.queue[S.qi]).on)) S.qi++;
+  if (S.qi >= S.queue.length){ if (!items().length){ S.cur=null; return false; } if (S.queue.length) S.cycle++; build(); }
+  S.cur = S.queue[S.qi++]; return true;
+}
+function next(){ clear(); S.waiting=false; if (!loadNext()){ S.playing=false; render(false); return; } if (S.playing) sequence(); else render(false); }
+function prev(){ if (S.qi<2) return; clear(); S.waiting=false; S.qi-=2; S.cur=S.queue[S.qi++]; if (S.playing) sequence(); else render(false); }
+function stop(){ S.playing=false; clear(); renderCtl(); }
+function toggle(){
+  if (S.playing){ stop(); return; }
+  if (!items().length){ render(false); return; }
+  S.playing = true; if (!S.cur || S.waiting) next(); else sequence();
+}
+function judge(s){
+  const d = S.cur && byId[S.cur]; if (!d) return;
+  const r = R(d.id);
+  r.s=s; r.c=(r.c||0)+1; r.t=Date.now();
+  r.w = s==='ok' ? Math.max(0,r.w-1) : s==='mid' ? r.w+1 : r.w+2;
+  r.streak = s==='ok' ? (r.streak||0)+1 : 0;
+  if (s!=='ok'){ const gap = s==='ng' ? 8+Math.floor(Math.random()*8) : 15+Math.floor(Math.random()*16); S.queue.splice(Math.min(S.qi+gap, S.queue.length), 0, S.cur); }
+  scheduleSave(); renderStats(); next();
+}
+function renderCtl(){
+  document.getElementById('bPlay').textContent = S.playing ? '⏸' : '▶';
+  document.getElementById('judgeRow').style.display = (S.cur && S.waiting) ? 'flex' : 'none';
+  document.getElementById('pCycle').textContent = S.cycle;
+  document.getElementById('pDone').textContent = Math.min(S.qi, S.queue.length);
+  document.getElementById('pTotal').textContent = S.queue.length || items().length;
+}
+function renderStats(){
+  const it = items(); let ok=0,mid=0,ng=0,all=0;
+  it.forEach(d=>{ const r=R(d.id); if(r.s==='ok')ok++; else if(r.s==='mid')mid++; else if(r.s==='ng')ng++; if(r.streak>=2) all++; });
+  document.getElementById('stats').innerHTML = 'チェック '+it.length+'問（型'+KATA.length+'個） ・ <b style="color:var(--green)">○'+ok+'</b> <b style="color:var(--yellow)">△'+mid+'</b> <b style="color:var(--red)">×'+ng+'</b> 未'+(it.length-ok-mid-ng)+' ・ 型も隠しに進んだ <b style="color:var(--purple)">'+all+'</b>';
+}
+function renderList(){
+  const box = document.getElementById('list');
+  box.innerHTML = KATA.map(K=>{
+    const rows = DATA.filter(d=>d.t===K.t).map(d=>{
+      const r = R(d.id), st = r.s ? {ok:'○',mid:'△',ng:'×'}[r.s] : '未';
+      const col = {ok:'var(--green)',mid:'var(--yellow)',ng:'var(--red)'}[r.s] || 'var(--text-dim)';
+      return '<div class="krow"><input type="checkbox" data-id="'+d.id+'"'+(r.on?' checked':'')+'><span class="st" style="color:'+col+'">'+st+'</span><span class="t" data-sp="'+d.id+'"><b>🔊 '+enHtml(d.en,'fill')+'</b><br>'+esc(d.jp)+(d.s?' <small style="color:var(--green)">台本</small>':'')+'<br><small>'+esc(d.sc)+'</small></span></div>';
+    }).join('');
+    return '<div class="kgroup"><div class="kh"><span class="kc">型'+K.t+' '+esc(K.cue)+'</span><span class="kf">'+esc(K.f)+'</span></div><div class="km">'+esc(K.mean)+'</div>'+rows+'</div>';
+  }).join('');
+  box.querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{ R(c.dataset.id).on=c.checked; scheduleSave(); renderStats(); });
+  box.querySelectorAll('[data-sp]').forEach(x=>x.onclick=()=>speakEn(plain(byId[x.dataset.sp].en)));
+}
+function setAll(on){ DATA.forEach(d=>R(d.id).on=on); scheduleSave(); renderStats(); renderList(); }
+
+document.querySelectorAll('.tabbtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabbtn').forEach(x=>x.classList.toggle('on', x===b));
+  document.getElementById('tabDrill').style.display = b.dataset.tab==='drill' ? '' : 'none';
+  document.getElementById('tabList').style.display = b.dataset.tab==='list' ? '' : 'none';
+  if (b.dataset.tab==='list'){ stop(); renderList(); }
+});
+document.getElementById('bPlay').onclick = toggle;
+document.getElementById('bNext').onclick = next;
+document.getElementById('bPrev').onclick = prev;
+document.getElementById('jOk').onclick = ()=>judge('ok');
+document.getElementById('jMid').onclick = ()=>judge('mid');
+document.getElementById('jNg').onclick = ()=>judge('ng');
+document.getElementById('bAll').onclick = ()=>setAll(true);
+document.getElementById('bNone').onclick = ()=>setAll(false);
+document.getElementById('sOrder').onchange = ()=>{ stop(); build(); S.cur=null; S.cycle=1; render(false); };
+document.getElementById('sHide').onchange = ()=>{ if (!S.playing && S.cur && !S.waiting) render(false); };
+document.addEventListener('keydown', ev=>{
+  if (['INPUT','SELECT','TEXTAREA'].includes(ev.target.tagName)) return;
+  if (ev.key===' '){ ev.preventDefault(); toggle(); }
+  else if (ev.key==='ArrowRight') next();
+  else if (ev.key==='ArrowLeft') prev();
+  else if (S.waiting && ev.key==='1') judge('ok');
+  else if (S.waiting && ev.key==='2') judge('mid');
+  else if (S.waiting && ev.key==='3') judge('ng');
+});
+
+function initApp(){ DATA.forEach(d=>R(d.id)); renderStats(); render(false); }
+function startSession(user){
+  currentUser = user;
+  try { localStorage.setItem(LOCAL_USER_KEY, user); } catch(e){}
+  document.getElementById('loginStatus').textContent = '読み込み中...';
+  load(user).then(()=>{ document.getElementById('loginOverlay').style.display='none'; setSync(user+' で同期中'); initApp(); })
+  .catch(()=>{ try { rec = JSON.parse(localStorage.getItem('kata20_rec')||'{}'); } catch(e){ rec={}; }
+    document.getElementById('loginOverlay').style.display='none'; setSync('⚠オフライン(この端末だけに保存)'); initApp(); });
+}
+document.getElementById('loginBtn').onclick = ()=>{ const v=document.getElementById('passInput').value.trim(); if(!v){ document.getElementById('loginStatus').textContent='合言葉を入力してください'; return; } startSession(v); };
+document.getElementById('passInput').onkeydown = e=>{ if (e.key==='Enter') document.getElementById('loginBtn').click(); };
+document.getElementById('syncBadge').onclick = ()=>{ if (document.getElementById('syncBadge').textContent.indexOf('失敗')!==-1) save(); };
+const savedUser = (()=>{ try { return localStorage.getItem(LOCAL_USER_KEY); } catch(e){ return null; } })();
+if (savedUser){ document.getElementById('passInput').value = savedUser; startSession(savedUser); }
+</script>
+</body>
+</html>
