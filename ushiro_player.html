@@ -200,6 +200,76 @@ function mpSettings(){ return { mode: mpVal('mpMode'), think: +mpVal('mpThink'),
 const MIX_HEADS = ["Let's","Let me","I need to","I want to","I'm going to","I'm not going to","I'm just going to","I'm trying to","How do I","I can't","I didn't","Why would I","Why don't you","I need you to","Don't","I'm trying not to"];
 const MIX_YOU = new Set(["Why don't you","I need you to","Don't","Let's"]);
 const MIXST = {ok:0, mid:0, ng:0};
+// 録画前に100周分の組み合わせを全部見て、意味が変になる物を外した（2026-12-04）
+const MIX_TN_OK = new Set(["look", "say anything", "breathe", "pick a fight", "mess with him", "rob him", "run him over", "give up", "call the cops", "tell him", "show off", "knock him out", "blow it up", "hit it", "burn it", "shake it", "ignore you", "get yelled at", "get banned", "get a star", "destroy the car", "cut the line", "fight back", "party all night"]); // I'm trying not to は「ついやりそうな事」だけ
+const MIX_ONLY = {"catch that": ["I need to", "I want to", "I'm trying to", "I can't", "I need you to"], "steal my car": ["I didn't", "Why would I"], "split up": ["Why don't you", "Don't", "Why would I", "I'm not going to"]};
+const MIX_DENY = {"get yelled at": ["Let's", "Let me", "I need to", "I want to", "I'm just going to", "I'm trying to", "How do I", "Why don't you", "I need you to"], "get banned": ["Let's", "Let me", "I need to", "I want to", "I'm just going to", "I'm trying to", "How do I", "Why don't you", "I need you to"], "breathe": ["Let's", "I'm going to", "I'm not going to", "I'm just going to", "Why would I", "Why don't you", "I want to"], "keep up": ["Let's", "Let me", "I'm going to", "I'm not going to", "I'm just going to", "Why would I", "Don't"], "figure it out": ["Don't"], "find out": ["Don't"], "calm down": ["Don't"], "heal up": ["Why would I", "Don't"], "give up": ["How do I"], "get some sleep": ["Don't", "I'm not going to", "I didn't", "I can't", "Why would I"], "grab some food": ["Don't", "I'm not going to", "I didn't", "I can't", "Why would I"], "make money": ["Don't"], "see what happens": ["Don't", "I didn't", "I'm not going to", "I can't", "Why would I", "I'm trying to", "I need you to", "How do I"], "watch for the right timing": ["Don't", "I'm not going to", "I can't", "I didn't", "Why would I"], "come back later": ["I didn't", "Don't", "I'm trying to", "How do I"], "chill out": ["Don't"], "subscribe to the channel": ["Don't", "I'm not going to", "Why would I", "I didn't", "I can't"], "answer the phone": ["Let's"], "hang up": ["Let's"], "use Focus": ["Let's"], "ignore you": ["Let me"], "pay attention": ["Don't", "How do I"], "stay here": ["How do I"], "look": ["How do I"], "go with a gun": ["How do I"], "leave him alone": ["How do I"]};
+function mixOk(h, c){
+  if (h === "I'm trying not to" && !MIX_TN_OK.has(c)) return false;
+  if (MIX_ONLY[c] && !MIX_ONLY[c].includes(h)) return false;
+  if (MIX_DENY[c] && MIX_DENY[c].includes(h)) return false;
+  return true;
+}
+
+// 組み替えの日本語訳を作る（頭の形に合わせて、塊の最後の動詞を活用させる）
+const JROW = {'う':['わ','い','え','お','って','った'],'く':['か','き','け','こ','いて','いた'],'ぐ':['が','ぎ','げ','ご','いで','いだ'],'す':['さ','し','せ','そ','して','した'],'つ':['た','ち','て','と','って','った'],'ぬ':['な','に','ね','の','んで','んだ'],'ぶ':['ば','び','べ','ぼ','んで','んだ'],'む':['ま','み','め','も','んで','んだ'],'る':['ら','り','れ','ろ','って','った']};
+const ICHI_KANJI = ['見る','寝る','出る','着る','居る'];
+const IE_KANA = 'いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ';
+function vparts(v){
+  // する動詞
+  if (/する$/.test(v)) return {type:'suru', pre:v.slice(0,-2)};
+  if (/(行く|いく)$/.test(v)) return {type:'iku', pre:v.slice(0,-1)};
+  const last = v.slice(-1), prev = v.slice(-2,-1);
+  if (last === 'る') {
+    if (ICHI_KANJI.some(k=>v.endsWith(k))) return {type:'ichi', pre:v.slice(0,-1)};
+    if (IE_KANA.includes(prev)) return {type:'ichi', pre:v.slice(0,-1)};
+  }
+  return {type:'godan', pre:v.slice(0,-1), last};
+}
+function forms(v){
+  const p = vparts(v);
+  if (p.type === 'suru') return {dict:v, nai:p.pre+'し', masu:p.pre+'し', vol:p.pre+'しよう', te:p.pre+'して', ta:p.pre+'した', pot:p.pre+'でき', caus:p.pre+'させ'};
+  if (p.type === 'ichi') return {dict:v, nai:p.pre, masu:p.pre, vol:p.pre+'よう', te:p.pre+'て', ta:p.pre+'た', pot:p.pre+'られ', caus: /させ$/.test(p.pre) ? p.pre : p.pre+'させ'};
+  const r = p.type==='iku' ? JROW['く'] : JROW[p.last];
+  const te = p.type==='iku' ? p.pre+'って' : p.pre+r[4];
+  const ta = p.type==='iku' ? p.pre+'った' : p.pre+r[5];
+  return {dict:v, nai:p.pre+r[0], masu:p.pre+r[1], vol:p.pre+r[3]+'う', te, ta, pot:p.pre+r[2], caus:p.pre+r[0]+'せ'};
+}
+const MIX_JP_FIX = {"get a star":"★をもらう"};
+const MIX_JP_SPECIAL = {
+  "I didn't|stay here":"ここにいなかった",
+  "I can't|get yelled at":"怒られるわけにはいかない",
+  "I can't|get banned":"出禁になるわけにはいかない",
+  "I can't|breathe":"息ができない"
+};
+function mixJp(h, c, cj){
+  if (MIX_JP_SPECIAL[h+'|'+c]) return MIX_JP_SPECIAL[h+'|'+c];
+  let v = MIX_JP_FIX[c] || cj;
+  const neg = ["I'm not going to","I can't","I didn't","Don't","I'm trying not to"].includes(h);
+  if (neg) v = v.replace(/^何か/, '何も');
+  const f = forms(v);
+  const toku = f.te.replace(/て$/,'とく').replace(/で$/,'どく');
+  switch (h) {
+    case "Let's": return f.vol;
+    case "Let me": return '俺に'+f.caus+'て';
+    case "I need to": return f.nai+'なきゃ';
+    case "I want to": return f.masu+'たい';
+    case "I'm going to": return f.dict+'ぞ';
+    case "I'm not going to": return f.nai+'ないぞ';
+    case "I'm just going to": return 'とりあえず'+toku;
+    case "I'm trying to": return f.vol+'としてるんだけど';
+    case "How do I": return 'どうやって'+f.dict+'の？';
+    case "I can't": return f.pot+'ない';
+    case "I didn't": return f.te+'ない';
+    case "Why would I": return 'なんで俺が'+f.dict+'んだよ';
+    case "Why don't you": return f.ta+'ら？';
+    case "I need you to": return f.te+'くれ';
+    case "Don't": return f.dict+'な';
+    case "I'm trying not to": return f.nai+'ないようにしてるんだけど';
+  }
+  return '';
+}
+
 function mixPool(){ return pool().filter(it=>MIX_HEADS.includes(it.h)); }
 function makeMix(n){
   const chunks = mixPool(); if (!chunks.length) return [];
@@ -213,9 +283,10 @@ function makeMix(n){
     if (MIX_YOU.has(h) && /\b(my|myself|you|your)\b/i.test(it.c)) continue;
     if ((h === "I didn't") && /^be\b/.test(it.c)) continue;
     if (/\banything\b/.test(it.c) && !/^(I'm not going to|I can't|I didn't|Why would I|Don't|I'm trying not to)$/.test(h)) continue;
+    if (!mixOk(h, it.c)) continue;
     const en = h + ' ' + it.c + (/^(How do I|Why would I|Why don't you)$/.test(h) ? '?' : '.');
     if (out.includes(en) || (KEYMAP[en] && !KEYMAP[en].mix)) continue;
-    KEYMAP[en] = {i:it.i, s:it.s, h, c:it.c, en, cj:it.cj, jp:'「'+hcue(h)+'」＋「'+it.cj+'」', mk:false, mix:true};
+    KEYMAP[en] = {i:it.i, s:it.s, h, c:it.c, en, cj:it.cj, jp:mixJp(h, it.c, it.cj), parts:'「'+hcue(h)+'」＋「'+it.cj+'」', mk:false, mix:true};
     out.push(en);
   }
   return out;
@@ -255,7 +326,7 @@ function mpRender(show){
   const listen = mpVal('mpMode') === 'listen';
   box.innerHTML =
     '<div class="tags">'+(it.mix ? '<span class="tag mk">🔀 組み替え</span><span class="tag">塊は「'+esc(it.s)+'」から</span>' : '<span class="tag">'+esc(it.s)+'</span>'+stTag(it))+(it.mk?'<span class="tag mk">🎬 Markiplierも言う</span>':'')+'</div>' +
-    '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' +
+    '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' + (it.mix ? '<div class="cj" style="margin:-6px 0 10px">部品：'+esc(it.parts)+'</div>' : '') +
     (hideHead() ? '<div class="q"><span class="blank" style="min-width:220px">　</span></div>' :
       '<div class="q">'+qHtml(it)+'</div>' +
       '<div class="cue">頭：'+esc(it.h.replace(/^, /,''))+' ＝ '+esc(HEADS[it.h]||'')+'</div>' +
