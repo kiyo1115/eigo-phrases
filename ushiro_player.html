@@ -286,7 +286,7 @@ function makeMix(n){
     if (!mixOk(h, it.c)) continue;
     const en = h + ' ' + it.c + (/^(How do I|Why would I|Why don't you)$/.test(h) ? '?' : '.');
     if (out.includes(en) || (KEYMAP[en] && !KEYMAP[en].mix)) continue;
-    KEYMAP[en] = {i:it.i, s:it.s, h, c:it.c, en, cj:it.cj, jp:mixJp(h, it.c, it.cj), parts:'「'+hcue(h)+'」＋「'+it.cj+'」', mk:false, mix:true};
+    KEYMAP[en] = {i:it.i, s:it.s, h, c:it.c, en, cj:it.cj, jp:mixJp(h, it.c, it.cj), ph:hcue(h), pc:it.cj, mk:false, mix:true};
     out.push(en);
   }
   return out;
@@ -326,7 +326,7 @@ function mpRender(show){
   const listen = mpVal('mpMode') === 'listen';
   box.innerHTML =
     '<div class="tags">'+(it.mix ? '<span class="tag mk">🔀 組み替え</span><span class="tag">塊は「'+esc(it.s)+'」から</span>' : '<span class="tag">'+esc(it.s)+'</span>'+stTag(it))+(it.mk?'<span class="tag mk">🎬 Markiplierも言う</span>':'')+'</div>' +
-    '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' + (it.mix ? '<div class="cj" style="margin:-6px 0 10px">部品：'+esc(it.parts)+'</div>' : '') +
+    '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' + (it.mix ? '<div class="cj" style="margin:-6px 0 10px">部品：「'+esc(it.ph)+'」＋ <span style="font-size:24px;font-weight:800">「'+esc(it.pc)+'」</span></div>' : '') +
     (hideHead() ? '<div class="q"><span class="blank" style="min-width:220px">　</span></div>' :
       '<div class="q">'+qHtml(it)+'</div>' +
       '<div class="cue">頭：'+esc(it.h.replace(/^, /,''))+' ＝ '+esc(HEADS[it.h]||'')+'</div>' +
