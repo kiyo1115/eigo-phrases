@@ -203,7 +203,7 @@ const MIXST = {ok:0, mid:0, ng:0};
 // 録画前に100周分の組み合わせを全部見て、意味が変になる物を外した（2026-12-04）
 const MIX_TN_OK = new Set(["look", "say anything", "breathe", "pick a fight", "mess with him", "rob him", "run him over", "give up", "call the cops", "tell him", "show off", "knock him out", "blow it up", "hit it", "burn it", "shake it", "ignore you", "get yelled at", "get banned", "get a star", "destroy the car", "cut the line", "fight back", "party all night"]); // I'm trying not to は「ついやりそうな事」だけ
 const MIX_ONLY = {"catch that": ["I need to", "I want to", "I'm trying to", "I can't", "I need you to"], "steal my car": ["I didn't", "Why would I"], "split up": ["Why don't you", "Don't", "Why would I", "I'm not going to"]};
-const MIX_DENY = {"get yelled at": ["Let's", "Let me", "I need to", "I want to", "I'm just going to", "I'm trying to", "How do I", "Why don't you", "I need you to"], "get banned": ["Let's", "Let me", "I need to", "I want to", "I'm just going to", "I'm trying to", "How do I", "Why don't you", "I need you to"], "breathe": ["Let's", "I'm going to", "I'm not going to", "I'm just going to", "Why would I", "Why don't you", "I want to"], "keep up": ["Let's", "Let me", "I'm going to", "I'm not going to", "I'm just going to", "Why would I", "Don't"], "figure it out": ["Don't"], "find out": ["Don't"], "calm down": ["Don't"], "heal up": ["Why would I", "Don't"], "give up": ["How do I"], "get some sleep": ["Don't", "I'm not going to", "I didn't", "I can't", "Why would I"], "grab some food": ["Don't", "I'm not going to", "I didn't", "I can't", "Why would I"], "make money": ["Don't"], "see what happens": ["Don't", "I didn't", "I'm not going to", "I can't", "Why would I", "I'm trying to", "I need you to", "How do I"], "watch for the right timing": ["Don't", "I'm not going to", "I can't", "I didn't", "Why would I"], "come back later": ["I didn't", "Don't", "I'm trying to", "How do I"], "chill out": ["Don't"], "subscribe to the channel": ["Don't", "I'm not going to", "Why would I", "I didn't", "I can't"], "answer the phone": ["Let's"], "hang up": ["Let's"], "use Focus": ["Let's"], "ignore you": ["Let me"], "pay attention": ["Don't", "How do I"], "stay here": ["How do I"], "look": ["How do I"], "go with a gun": ["How do I"], "leave him alone": ["How do I"]};
+const MIX_DENY = {"get yelled at": ["Let's", "Let me", "I need to", "I want to", "I'm just going to", "I'm trying to", "How do I", "Why don't you", "I need you to"], "get banned": ["Let's", "Let me", "I need to", "I want to", "I'm just going to", "I'm trying to", "How do I", "Why don't you", "I need you to"], "breathe": ["Let's", "I'm going to", "I'm not going to", "I'm just going to", "Why would I", "Why don't you", "I want to"], "keep up": ["Let's", "Let me", "I'm going to", "I'm not going to", "I'm just going to", "Why would I", "Don't"], "figure it out": ["Don't", "I'm not going to"], "find out": ["Don't"], "calm down": ["Don't"], "heal up": ["Why would I", "Don't", "I'm not going to"], "give up": ["How do I"], "get some sleep": ["Don't", "I'm not going to", "I didn't", "I can't", "Why would I"], "grab some food": ["Don't", "I'm not going to", "I didn't", "I can't", "Why would I"], "make money": ["Don't"], "see what happens": ["Don't", "I didn't", "I'm not going to", "I can't", "Why would I", "I'm trying to", "I need you to", "How do I"], "watch for the right timing": ["Don't", "I'm not going to", "I can't", "I didn't", "Why would I"], "come back later": ["I didn't", "Don't", "I'm trying to", "How do I"], "chill out": ["Don't"], "subscribe to the channel": ["Don't", "I'm not going to", "Why would I", "I didn't", "I can't"], "answer the phone": ["Let's"], "hang up": ["Let's"], "use Focus": ["Let's"], "ignore you": ["Let me"], "pay attention": ["Don't", "How do I"], "stay here": ["How do I"], "look": ["How do I"], "go with a gun": ["How do I"], "leave him alone": ["How do I"], "find a ride": ["Don't"], "find a way out": ["Don't", "I'm not going to"], "get past the bouncer": ["Don't"], "get to the marker": ["Don't"], "hold them off": ["Don't"], "land it": ["Don't"], "lose the cops": ["Don't"], "catch up": ["Don't"], "talk it out": ["Let me"], "let him go": ["Let me"]};
 function mixOk(h, c){
   if (h === "I'm trying not to" && !MIX_TN_OK.has(c)) return false;
   if (MIX_ONLY[c] && !MIX_ONLY[c].includes(h)) return false;
@@ -235,8 +235,10 @@ function forms(v){
   const ta = p.type==='iku' ? p.pre+'った' : p.pre+r[5];
   return {dict:v, nai:p.pre+r[0], masu:p.pre+r[1], vol:p.pre+r[3]+'う', te, ta, pot:p.pre+r[2], caus:p.pre+r[0]+'せ'};
 }
-const MIX_JP_FIX = {"get a star":"★をもらう"};
+const MIX_JP_FIX = {"get a star":"★を取る"};
 const MIX_JP_SPECIAL = {
+  "Let me|look":"俺に見せて",
+  "I'm just going to|leave him alone":"とりあえず放っとく",
   "I didn't|stay here":"ここにいなかった",
   "I can't|get yelled at":"怒られるわけにはいかない",
   "I can't|get banned":"出禁になるわけにはいかない",
@@ -244,6 +246,7 @@ const MIX_JP_SPECIAL = {
 };
 function mixJp(h, c, cj){
   if (MIX_JP_SPECIAL[h+'|'+c]) return MIX_JP_SPECIAL[h+'|'+c];
+  if (h === "I can't" && /をする$/.test(MIX_JP_FIX[c] || cj)) return (MIX_JP_FIX[c] || cj).replace(/をする$/, 'ができない');
   let v = MIX_JP_FIX[c] || cj;
   const neg = ["I'm not going to","I can't","I didn't","Don't","I'm trying not to"].includes(h);
   if (neg) v = v.replace(/^何か/, '何も');
