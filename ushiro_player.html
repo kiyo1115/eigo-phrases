@@ -101,9 +101,9 @@
   <div id="tab-drill">
     <div class="chips" id="sceneChips"></div>
     <div class="row">
-      <label>モード<select id="mpMode"><option value="test" selected>テスト(日本語→英語)</option><option value="listen">聞き流し(英語→日本語)</option><option value="mix">🔀 組み替え(頭×塊をシャッフル)</option><option value="head">🧠 頭えらび(日本語の文→頭だけ言う)</option></select></label>
+      <label>モード<select id="mpMode"><option value="test" selected>テスト(日本語→英語)</option><option value="listen">聞き流し(英語→日本語)</option><option value="mix">🔀 組み替え(頭×塊をシャッフル)</option></select></label>
       <label>出す順番<select id="mpOrder"><option value="today" selected>📅 今日の分（言えるものは間をあける）</option><option value="random">ランダム(1周で全部)</option><option value="weak">苦手を優先</option><option value="scene">場面ごと</option></select></label>
-      <label>頭<select id="headSel"><option value="hide" selected>隠す（日本語から全部言う）</option><option value="show">見せる（後ろだけ言う）</option></select></label>
+      <label style="display:none">頭<select id="headSel"><option value="hide" selected>隠す（日本語から全部言う）</option><option value="show">見せる（後ろだけ言う）</option></select></label>
       <label>考える時間<select id="mpThink"><option value="3000">3秒</option><option value="5000" selected>5秒</option><option value="8000">8秒</option><option value="12000">12秒</option><option value="20000">20秒</option></select></label>
       <label>英語の回数<select id="mpRep"><option value="1">1回</option><option value="2" selected>2回</option><option value="3">3回</option><option value="5">5回</option></select></label>
       <label>速さ<select id="mpRate"><option value="0.8">遅め</option><option value="0.9" selected>ふつう</option><option value="1.1">速め</option></select></label>
@@ -115,9 +115,10 @@
     <div class="card">
       <div class="mp-stage" id="mpStage"></div>
       <div class="judge" id="mpJudgeRow">
-        <button class="j-ok" id="mpOk">○ 言えた<small>後回し (1)</small></button>
-        <button class="j-mid" id="mpMid">△ 微妙<small>15〜30問後 (2)</small></button>
-        <button class="j-ng" id="mpNg">× 無理<small>8〜15問後 (3)</small></button>
+        <button class="j-ok" id="mpOk">○ 言えた<small>(1)</small></button>
+        <button class="j-mid" id="btnHintH">頭だけヒント<small>(A)</small></button>
+        <button class="j-mid" id="btnHintC">後ろだけヒント<small>(S)</small></button>
+        <button class="j-ng" id="mpNg">× 無理<small>(3)</small></button>
       </div>
       <div class="mp-prog"><span><span id="mpCycle">1</span>周目 ・ <span id="mpDone">0</span> / <span id="mpTotal">0</span></span><span>スペース=再生/停止 ・ ←→=前/次</span></div>
       <div class="mp-ctl">
@@ -173,7 +174,7 @@ const KEYMAP = Object.fromEntries(ITEMS.map(it=>[it.en, it]));
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pool(){ return ITEMS.filter(it=>activeScenes.has(it.s)); }
-function hideHead(){ return document.getElementById('headSel').value==='hide'; }
+function hideHead(){ return true; }   // 日本語の文だけを出して、英語を全部組み立てる
 // 新しく足した頭は、日本語のひと言から頭を思い出す練習が要るので、頭を隠して出す（後ろの意味は見せる）
 const NEW_HEADS = new Set(["I said","What about","You sure","I hope","Make sure you","I know","I thought","I've been","You better","I need you to"]);
 const newHeadQ = it => !it.mix && NEW_HEADS.has(it.h);
@@ -451,10 +452,9 @@ function mpRender(show){
     '<div class="tags">'+(it.mix ? '<span class="tag mk">🔀 組み替え</span><span class="tag">塊は「'+esc(it.s)+'」から</span>' : '<span class="tag">'+esc(it.s)+'</span>'+stTag(it))+(it.mk?'<span class="tag mk">🎬 Markiplierも言う</span>':'')+'</div>' +
     '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' + (it.mix ? '<div class="cj" style="margin:-6px 0 10px">部品：「'+esc(it.ph)+'」＋ <span style="font-size:24px;font-weight:800">「'+esc(it.pc)+'」</span></div>' : '') +
     (hideHead() ? '<div class="q"><span class="blank" style="min-width:220px">　</span></div>' +
-      (show || listen ? '' : '<div class="btns"><button class="btn sub" id="hintH">頭だけ見る (A)</button><button class="btn sub" id="hintC">後ろだけ見る (S)</button></div>') +
       '<div class="cj" id="mpHintH" style="display:none">頭：<span style="color:var(--blue);font-size:22px;font-weight:800">'+esc(it.h.replace(/^, /,''))+'</span> ＝ '+esc(HEADS[it.h]||'')+'</div>' +
       '<div class="cj" id="mpHintC" style="display:none">後ろ：<span style="font-size:22px;font-weight:800">'+esc(it.c)+'</span>（'+esc(it.cj)+'）</div>' :
-     newHeadQ(it) ? '<div class="q"><span class="blank" style="min-width:120px">頭？</span> ＋ <span class="blank">　</span></div><div class="cue">頭は日本語のひと言から思い出す</div><div class="cj">後ろの意味：'+esc(it.cj)+'</div>' :
+
       '<div class="q">'+qHtml(it)+'</div>' +
       '<div class="cue">頭：'+esc(it.h.replace(/^, /,''))+' ＝ '+esc(HEADS[it.h]||'')+'</div>' +
       '<div class="cj">後ろの意味：'+esc(it.cj)+'</div>') +
@@ -463,8 +463,6 @@ function mpRender(show){
       '<div class="flow">「'+esc(hcue(it.h))+'」→ <span style="color:var(--blue)">'+esc(it.h.replace(/^, /,''))+'</span>　＋　「'+esc(it.cj)+'」→ <span style="color:var(--yellow)">'+esc(it.c)+'</span></div></div>' +
     (show ? '' : '<div class="btns"><button class="btn sub" id="mpReveal">答えを見る</button></div>');
   document.getElementById('mpEn').onclick = ()=>speakEn(it.en);
-  const hh = document.getElementById('hintH'), hc = document.getElementById('hintC');
-  if (hh) hh.onclick = ()=>mpHint('H'); if (hc) hc.onclick = ()=>mpHint('C');
   const rv = document.getElementById('mpReveal');
   if (rv) rv.onclick = ()=>{ mpClear(); mpReveal(); speakEn(it.en); if (mpSettings().judge) MP.waiting = true; mpRenderCtl(); };
   mpRenderCtl();
@@ -617,7 +615,8 @@ document.getElementById('mpPlay').onclick = mpToggle;
 document.getElementById('mpNext').onclick = mpNext;
 document.getElementById('mpPrev').onclick = mpPrev;
 document.getElementById('mpOk').onclick = ()=>mpJudge('ok');
-document.getElementById('mpMid').onclick = ()=>mpJudge('mid');
+document.getElementById('btnHintH').onclick = ()=>mpHint('H');
+document.getElementById('btnHintC').onclick = ()=>mpHint('C');
 document.getElementById('mpNg').onclick = ()=>mpJudge('ng');
 document.addEventListener('keydown', ev=>{
   if (ev.target.tagName==='INPUT' || ev.target.tagName==='SELECT' || document.getElementById('tab-drill').style.display==='none') return;
@@ -625,7 +624,6 @@ document.addEventListener('keydown', ev=>{
   else if (ev.key === 'ArrowRight') mpNext();
   else if (ev.key === 'ArrowLeft') mpPrev();
   else if (MP.cur && mpVal('mpJudgeMode')==='on' && ev.key === '1') mpJudge('ok');
-  else if (MP.cur && mpVal('mpJudgeMode')==='on' && ev.key === '2') mpJudge('mid');
   else if (MP.cur && mpVal('mpJudgeMode')==='on' && ev.key === '3') mpJudge('ng');
   else if ((ev.key==='r'||ev.key==='R') && MP.cur) speakEn(MP.cur);
   else if ((ev.key==='a'||ev.key==='A') && MP.cur) mpHint('H');
