@@ -101,7 +101,7 @@
   <div id="tab-drill">
     <div class="chips" id="sceneChips"></div>
     <div class="row">
-      <label>モード<select id="mpMode"><option value="test" selected>テスト(日本語→英語)</option><option value="listen">聞き流し(英語→日本語)</option><option value="mix">🔀 組み替え(頭×塊をシャッフル)</option></select></label>
+      <label>モード<select id="mpMode"><option value="test" selected>テスト(日本語→英語)</option><option value="testh">テスト(日本語→英語・頭/後ろヒント／自分のペースで)</option><option value="listen">聞き流し(英語→日本語)</option><option value="mix">🔀 組み替え(頭×塊をシャッフル)</option></select></label>
       <label>出す順番<select id="mpOrder"><option value="today" selected>📅 今日の分（言えるものは間をあける）</option><option value="random">ランダム(1周で全部)</option><option value="weak">苦手を優先</option><option value="scene">場面ごと</option></select></label>
       <label style="display:none">頭<select id="headSel"><option value="hide" selected>隠す（日本語から全部言う）</option><option value="show">見せる（後ろだけ言う）</option></select></label>
       <label>考える時間<select id="mpThink"><option value="3000">3秒</option><option value="5000" selected>5秒</option><option value="8000">8秒</option><option value="12000">12秒</option><option value="20000">20秒</option></select></label>
@@ -458,7 +458,7 @@ function mpRender(show){
       '<div class="q">'+qHtml(it)+'</div>' +
       '<div class="cue">頭：'+esc(it.h.replace(/^, /,''))+' ＝ '+esc(HEADS[it.h]||'')+'</div>' +
       '<div class="cj">後ろの意味：'+esc(it.cj)+'</div>') +
-    (listen ? '' : '<div class="think"><i id="mpBar"></i></div>') +
+    (listen || mpVal('mpMode')==='testh' ? '' : '<div class="think"><i id="mpBar"></i></div>') +
     '<div class="mp-ans'+(show?' show':'')+'" id="mpAns"><div class="en" id="mpEn">🔊 '+enHtml(it)+'</div>' +
       '<div class="flow">「'+esc(hcue(it.h))+'」→ <span style="color:var(--blue)">'+esc(it.h.replace(/^, /,''))+'</span>　＋　「'+esc(it.cj)+'」→ <span style="color:var(--yellow)">'+esc(it.c)+'</span></div></div>' +
     (show ? '' : '<div class="btns"><button class="btn sub" id="mpReveal">答えを見る</button></div>');
@@ -472,7 +472,7 @@ async function mpHint(kind){
   const el = document.getElementById('mpHint'+kind); if (!el || el.style.display !== 'none') return;
   el.style.display = 'block'; MP.hinted = true;
   const ans = document.getElementById('mpAns'); if (ans && ans.classList.contains('show')) return;
-  if (!MP.playing) return;
+  if (!MP.playing || mpVal('mpMode') === 'testh') return;
   mpClear(); const tok = MP.token, s = mpSettings(), it = MP.cur && KEYMAP[MP.cur]; if (!it) return;
   mpBar(s.think, tok);
   if (!await mpWait(s.think, tok)) return;
@@ -502,6 +502,7 @@ async function mpSequence(){
   if (s.mode !== 'listen') {
     mpRender(false);
     if (s.jp && !await mpSay(it.jp, 'ja-JP', 1, tok)) return;
+    if (s.mode === 'testh') { mpRenderCtl(); return; }   // 自分のペース：時間で答えを出さない。ヒントと「答えを見る」は自分で押す
     mpBar(s.think, tok);
     if (!await mpWait(s.think, tok)) return;
     mpReveal();
