@@ -101,9 +101,9 @@
   <div id="tab-drill">
     <div class="chips" id="sceneChips"></div>
     <div class="row">
-      <label>モード<select id="mpMode"><option value="test" selected>テスト(日本語→英語)</option><option value="listen">聞き流し(英語→日本語)</option><option value="mix">🔀 組み替え(頭×塊をシャッフル)</option></select></label>
-      <label>出す順番<select id="mpOrder"><option value="random" selected>ランダム(1周で全部)</option><option value="weak">苦手を優先</option><option value="scene">場面ごと</option></select></label>
-      <label>頭<select id="headSel"><option value="show">見せる（後ろだけ言う）</option><option value="hide">隠す（日本語から全部言う）</option></select></label>
+      <label>モード<select id="mpMode"><option value="test" selected>テスト(日本語→英語)</option><option value="listen">聞き流し(英語→日本語)</option><option value="mix">🔀 組み替え(頭×塊をシャッフル)</option><option value="head">🧠 頭えらび(日本語の文→頭だけ言う)</option></select></label>
+      <label>出す順番<select id="mpOrder"><option value="today" selected>📅 今日の分（言えるものは間をあける）</option><option value="random">ランダム(1周で全部)</option><option value="weak">苦手を優先</option><option value="scene">場面ごと</option></select></label>
+      <label>頭<select id="headSel"><option value="hide" selected>隠す（日本語から全部言う）</option><option value="show">見せる（後ろだけ言う）</option></select></label>
       <label>考える時間<select id="mpThink"><option value="3000">3秒</option><option value="5000" selected>5秒</option><option value="8000">8秒</option><option value="12000">12秒</option><option value="20000">20秒</option></select></label>
       <label>英語の回数<select id="mpRep"><option value="1">1回</option><option value="2" selected>2回</option><option value="3">3回</option><option value="5">5回</option></select></label>
       <label>速さ<select id="mpRate"><option value="0.8">遅め</option><option value="0.9" selected>ふつう</option><option value="1.1">速め</option></select></label>
@@ -174,6 +174,9 @@ const KEYMAP = Object.fromEntries(ITEMS.map(it=>[it.en, it]));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pool(){ return ITEMS.filter(it=>activeScenes.has(it.s)); }
 function hideHead(){ return document.getElementById('headSel').value==='hide'; }
+// 新しく足した頭は、日本語のひと言から頭を思い出す練習が要るので、頭を隠して出す（後ろの意味は見せる）
+const NEW_HEADS = new Set(["I said","What about","You sure","I hope","Make sure you","I know","I thought","I've been","You better","I need you to"]);
+const newHeadQ = it => !it.mix && NEW_HEADS.has(it.h);
 function hcue(h){ return (HEADS[h]||'').replace(/（.*?）|\(.*?\)/g,''); }
 function stTag(it){
   const st = status[it.en];
@@ -181,14 +184,22 @@ function stTag(it){
   const m = {ok:['st-ok','○'], mid:['st-mid','△'], ng:['st-ng','×']}[st.s];
   return '<span class="tag '+m[0]+'">'+m[1]+' ('+st.n+'回)</span>';
 }
+function headTag(h){ const r = (status.__headst||{})[h]; if (!r) return '<span class="tag">この頭：初めて</span>'; return '<span class="tag">この頭：○'+r.ok+' △'+r.mid+' ×'+r.ng+'</span>'; }
 function renderStats(){
+  if (mpVal('mpMode') === 'head') {
+    const H = status.__headst||{}; const weak = Object.entries(H).filter(([h,r])=>r.ng+r.mid>r.ok).map(([h])=>h);
+    document.getElementById('stats').innerHTML = '🧠 頭えらび：選んだ場面 <b>'+pool().length+'</b>問 ・ まだ怪しい頭 <b style="color:var(--red)">'+weak.length+'</b>個'+(weak.length?'（'+weak.map(esc).join('、')+'）':'');
+    return;
+  }
   if (mpVal('mpMode') === 'mix') {
     document.getElementById('stats').innerHTML = '🔀 組み替え：使う塊 <b>'+mixPool().length+'</b>個 × 頭 <b>'+MIX_HEADS.length+'</b>個 ・ 今回 <b style="color:var(--green)">○'+MIXST.ok+'</b> <b style="color:var(--yellow)">△'+MIXST.mid+'</b> <b style="color:var(--red)">×'+MIXST.ng+'</b> ・ 苦手な塊 <b style="color:var(--red)">'+Object.keys(mixW()).length+'</b>個（出やすくなっています） ・ 出た組み合わせ <b>'+mixSeen().length+'</b> / '+mixAll().length+'（全部出るまで同じ組み合わせは出ません）';
     return;
   }
   const p = pool(); let ok=0, mid=0, ng=0;
+  const tp = mpVal('mpOrder')==='today' ? todayPool() : null;
+  const todayTxt = tp ? '📅 今日の残り <b style="color:var(--amber)">'+tp.length+'</b>個（毎日 '+tp.filter(isDaily).length+'・間隔 '+tp.filter(x=>!isDaily(x)).length+'）／ ' : '';
   p.forEach(it=>{ const st=status[it.en]; if(!st||!st.s) return; if(st.s==='ok')ok++; else if(st.s==='mid')mid++; else ng++; });
-  document.getElementById('stats').innerHTML = '選んだ場面 <b>'+p.length+'</b>個 ・ <b style="color:var(--green)">○'+ok+'</b> <b style="color:var(--yellow)">△'+mid+'</b> <b style="color:var(--red)">×'+ng+'</b> 未'+(p.length-ok-mid-ng);
+  document.getElementById('stats').innerHTML = todayTxt + '選んだ場面 <b>'+p.length+'</b>個 ・ <b style="color:var(--green)">○'+ok+'</b> <b style="color:var(--yellow)">△'+mid+'</b> <b style="color:var(--red)">×'+ng+'</b> 未'+(p.length-ok-mid-ng);
 }
 
 // ===== 再生（型ドリルの覚えるリストと同じ流れ） =====
@@ -357,11 +368,43 @@ function makeMix(n){
   if (currentUser) scheduleSave();
   return out;
 }
+// ===== 今日の分：言えるものは毎日出さない =====
+// 毎日出すもの：新しく足した頭と塊、怪しい塊（戻る系・気絶系・knock〜・back〜）。別の日に3回○で卒業して間隔組へ
+// 間隔組：○のたびに 1→3→7→14→30→60日 と間をあける。△は翌日、×は翌日からやり直し
+const DAILY_SCENES = new Set(['新しい頭','新しい頭・新しい塊']);
+const SHAKY_OK = new Set(['fight back','climb back up','get my stuff back',"I'm going to pass out",'come back later']);   // 本人が「わかる」と言った物は外す
+const SHAKY = it => !SHAKY_OK.has(it.c) && (/\bback\b|\bknock\b|pass out/i.test(it.c) || /戻る|気絶/.test(it.cj));
+const INTV = [0,1,3,7,14,30,60];
+const today = ()=>{ const d=new Date(); d.setHours(0,0,0,0); return Math.round(d.getTime()/86400000); };
+function isDaily(it){ const st=status[it.en]; return (DAILY_SCENES.has(it.s) || SHAKY(it)) && !(st && st.grad); }
+function srs(it){
+  const st = status[it.en] || (status[it.en] = {w:1.5, n:0});
+  if (st.lv == null) {
+    if (isDaily(it)) { st.lv = 0; st.due = today(); }
+    else { st.lv = 4; st.due = today() + 1 + Math.floor(Math.random()*14); }   // 今まで覚えてきた物は、1〜14日の間にばらして出す
+  }
+  return st;
+}
+function dueToday(it){ const st = srs(it); if (st.d === today() && st.s === 'ok') return false; return isDaily(it) || st.due <= today(); }
+function todayPool(){ return pool().filter(dueToday); }
+function srsJudge(it, s){
+  const st = srs(it), t = today(), first = st.d !== t;
+  if (s === 'ok') {
+    if (first) {
+      if (isDaily(it)) { st.okDays = (st.okDays||0) + 1; if (st.okDays >= 3) { st.grad = true; st.lv = 2; st.due = t + INTV[2]; } }
+      else { st.lv = Math.min(st.lv + 1, INTV.length - 1); st.due = t + INTV[st.lv]; }
+    }
+  } else if (s === 'mid') { if (isDaily(it)) st.okDays = 0; else { st.lv = Math.max(1, st.lv - 1); st.due = t + 1; } }
+  else { if (isDaily(it)) st.okDays = 0; else { st.lv = 0; st.due = t + 1; } }
+  st.d = t;
+}
 function mpBuild(){
   if (mpVal('mpMode') === 'mix') { MP.queue = makeMix(40); MP.qi = 0; return; }
+  if (mpVal('mpMode') === 'head') { MP.queue = shuffle(pool().slice()).map(it=>it.en); MP.qi = 0; return; }
   const order = mpVal('mpOrder');
-  let arr = pool();
-  if (order === 'scene') arr = arr.slice();
+  let arr = order === 'today' ? todayPool() : pool();
+  if (order === 'today') shuffle(arr);
+  else if (order === 'scene') arr = arr.slice();
   else if (order === 'weak') arr = arr.map(it=>{ const st=status[it.en]; return {it, k: Math.random() - Math.min(st&&st.w!=null?st.w:1.5, 5)*0.3}; }).sort((a,b)=>a.k-b.k).map(x=>x.it);
   else shuffle(arr);
   MP.queue = arr.map(it=>it.en); MP.qi = 0;
@@ -388,12 +431,30 @@ function mpBar(ms, tok){
 function mpRender(show){
   const box = document.getElementById('mpStage');
   const it = MP.cur && KEYMAP[MP.cur];
+  if (!it && MP.doneToday) { box.innerHTML = '<div class="jp" style="margin-top:30px;font-size:20px">🎉 今日の分は終わり！</div><div class="lbl">言えた物は数日後にまた出ます。続けたい時は「出す順番」をランダムに。</div>'; mpRenderCtl(); return; }
   if (!it) { box.innerHTML = '<div class="jp" style="margin-top:30px;font-size:18px">▶ を押すとスタート</div><div class="lbl">場面のボタンで、出す場面をしぼれます。</div>'; mpRenderCtl(); return; }
   const listen = mpVal('mpMode') === 'listen';
+  if (mpVal('mpMode') === 'head') {
+    box.innerHTML = '<div class="tags"><span class="tag mk">🧠 頭えらび</span><span class="tag">'+esc(it.s)+'</span>'+headTag(it.h)+'</div>' +
+      '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' +
+      '<div class="q"><span class="blank" style="min-width:160px">頭は？</span></div><div class="cue">どの頭で始める？ 頭だけ言えばOK</div>' +
+      '<div class="think"><i id="mpBar"></i></div>' +
+      '<div class="mp-ans'+(show?' show':'')+'" id="mpAns"><div class="en" id="mpEn">🔊 <span class="h">'+esc(it.h.replace(/^, /,''))+'</span></div>' +
+        '<div class="flow">ひと言：「'+esc(HEADS[it.h]||'')+'」</div><div class="sub">文全体：'+esc(it.en)+'</div></div>' +
+      (show ? '' : '<div class="btns"><button class="btn sub" id="mpReveal">答えを見る</button></div>');
+    document.getElementById('mpEn').onclick = ()=>speakEn(it.h);
+    const rv0 = document.getElementById('mpReveal');
+    if (rv0) rv0.onclick = ()=>{ mpClear(); mpReveal(); speakEn(it.h); if (mpSettings().judge) MP.waiting = true; mpRenderCtl(); };
+    mpRenderCtl(); return;
+  }
   box.innerHTML =
     '<div class="tags">'+(it.mix ? '<span class="tag mk">🔀 組み替え</span><span class="tag">塊は「'+esc(it.s)+'」から</span>' : '<span class="tag">'+esc(it.s)+'</span>'+stTag(it))+(it.mk?'<span class="tag mk">🎬 Markiplierも言う</span>':'')+'</div>' +
     '<div class="lbl">言いたいこと</div><div class="jp">'+esc(it.jp)+'</div>' + (it.mix ? '<div class="cj" style="margin:-6px 0 10px">部品：「'+esc(it.ph)+'」＋ <span style="font-size:24px;font-weight:800">「'+esc(it.pc)+'」</span></div>' : '') +
-    (hideHead() ? '<div class="q"><span class="blank" style="min-width:220px">　</span></div>' :
+    (hideHead() ? '<div class="q"><span class="blank" style="min-width:220px">　</span></div>' +
+      (show || listen ? '' : '<div class="btns"><button class="btn sub" id="hintH">頭だけ見る (A)</button><button class="btn sub" id="hintC">後ろだけ見る (S)</button></div>') +
+      '<div class="cj" id="mpHintH" style="display:none">頭：<span style="color:var(--blue);font-size:22px;font-weight:800">'+esc(it.h.replace(/^, /,''))+'</span> ＝ '+esc(HEADS[it.h]||'')+'</div>' +
+      '<div class="cj" id="mpHintC" style="display:none">後ろ：<span style="font-size:22px;font-weight:800">'+esc(it.c)+'</span>（'+esc(it.cj)+'）</div>' :
+     newHeadQ(it) ? '<div class="q"><span class="blank" style="min-width:120px">頭？</span> ＋ <span class="blank">　</span></div><div class="cue">頭は日本語のひと言から思い出す</div><div class="cj">後ろの意味：'+esc(it.cj)+'</div>' :
       '<div class="q">'+qHtml(it)+'</div>' +
       '<div class="cue">頭：'+esc(it.h.replace(/^, /,''))+' ＝ '+esc(HEADS[it.h]||'')+'</div>' +
       '<div class="cj">後ろの意味：'+esc(it.cj)+'</div>') +
@@ -402,9 +463,26 @@ function mpRender(show){
       '<div class="flow">「'+esc(hcue(it.h))+'」→ <span style="color:var(--blue)">'+esc(it.h.replace(/^, /,''))+'</span>　＋　「'+esc(it.cj)+'」→ <span style="color:var(--yellow)">'+esc(it.c)+'</span></div></div>' +
     (show ? '' : '<div class="btns"><button class="btn sub" id="mpReveal">答えを見る</button></div>');
   document.getElementById('mpEn').onclick = ()=>speakEn(it.en);
+  const hh = document.getElementById('hintH'), hc = document.getElementById('hintC');
+  if (hh) hh.onclick = ()=>mpHint('H'); if (hc) hc.onclick = ()=>mpHint('C');
   const rv = document.getElementById('mpReveal');
   if (rv) rv.onclick = ()=>{ mpClear(); mpReveal(); speakEn(it.en); if (mpSettings().judge) MP.waiting = true; mpRenderCtl(); };
   mpRenderCtl();
+}
+// ヒント：頭だけ／後ろだけを見せて、考える時間をもう一度とる
+async function mpHint(kind){
+  const el = document.getElementById('mpHint'+kind); if (!el || el.style.display !== 'none') return;
+  el.style.display = 'block'; MP.hinted = true;
+  const ans = document.getElementById('mpAns'); if (ans && ans.classList.contains('show')) return;
+  if (!MP.playing) return;
+  mpClear(); const tok = MP.token, s = mpSettings(), it = MP.cur && KEYMAP[MP.cur]; if (!it) return;
+  mpBar(s.think, tok);
+  if (!await mpWait(s.think, tok)) return;
+  mpReveal();
+  for (let r = 0; r < s.rep; r++) { if (!await mpSay(it.en, 'en-US', s.rate, tok)) return; if (r < s.rep - 1 && !await mpWait(600, tok)) return; }
+  if (s.judge) { MP.waiting = true; mpRenderCtl(); return; }
+  if (!await mpWait(s.review, tok)) return;
+  if (MP.playing && tok === MP.token) mpNext();
 }
 function mpReveal(){
   const a = document.getElementById('mpAns'); if (a) a.classList.add('show');
@@ -429,7 +507,8 @@ async function mpSequence(){
     mpBar(s.think, tok);
     if (!await mpWait(s.think, tok)) return;
     mpReveal();
-    for (let r = 0; r < s.rep; r++) { if (!await mpSay(it.en, 'en-US', s.rate, tok)) return; if (r < s.rep - 1 && !await mpWait(600, tok)) return; }
+    const say = s.mode === 'head' ? it.h.replace(/^, /,'') : it.en;
+    for (let r = 0; r < s.rep; r++) { if (!await mpSay(say, 'en-US', s.rate, tok)) return; if (r < s.rep - 1 && !await mpWait(600, tok)) return; }
   } else {
     mpRender(true);
     for (let r = 0; r < s.rep; r++) { if (!await mpSay(it.en, 'en-US', s.rate, tok)) return; if (!await mpWait(600, tok)) return; }
@@ -440,8 +519,10 @@ async function mpSequence(){
   if (MP.playing && tok === MP.token) mpNext();
 }
 function mpLoad(){
+  if (MP.qi >= MP.queue.length && mpVal('mpOrder')==='today' && mpVal('mpMode')!=='mix') { mpBuild(); if (!MP.queue.length) { MP.cur = null; MP.doneToday = true; return false; } }
+  MP.doneToday = false;
   if (MP.qi >= MP.queue.length) { if (!pool().length) { MP.cur = null; return false; } if (MP.queue.length) MP.cycle++; mpBuild(); }
-  MP.cur = MP.queue[MP.qi++];
+  MP.cur = MP.queue[MP.qi++]; MP.hinted = false;
   return true;
 }
 function mpNext(){
@@ -464,6 +545,12 @@ function mpToggle(){
 function mpJudge(s){
   const it = MP.cur && KEYMAP[MP.cur];
   if (!it) return;
+  if (mpVal('mpMode') === 'head') {
+    const H = status.__headst || (status.__headst = {}); const r = H[it.h] || (H[it.h] = {ok:0, mid:0, ng:0});
+    r[s]++;
+    if (s !== 'ok') MP.queue.splice(Math.min(MP.qi + (s==='ng' ? 6+Math.floor(Math.random()*6) : 12+Math.floor(Math.random()*10)), MP.queue.length), 0, MP.cur);
+    scheduleSave(); renderStats(); mpNext(); return;
+  }
   if (it.mix) {
     MIXST[s]++;
     const W = mixW();
@@ -478,7 +565,9 @@ function mpJudge(s){
     }
     scheduleSave(); renderStats(); mpNext(); return;
   }
+  if (MP.hinted && s === 'ok') s = 'mid';   // ヒントを見て言えた時は△あつかい（翌日もう一度）
   const st = status[it.en] || {w:1.5, n:0};
+  status[it.en] = st; srsJudge(it, s);
   st.s = s; st.n = (st.n||0) + 1; st.t = Date.now();
   const w = st.w == null ? 1.5 : st.w;
   st.w = s==='ok' ? Math.max(0, w-1) : s==='mid' ? w+1 : w+2;
@@ -539,6 +628,8 @@ document.addEventListener('keydown', ev=>{
   else if (MP.cur && mpVal('mpJudgeMode')==='on' && ev.key === '2') mpJudge('mid');
   else if (MP.cur && mpVal('mpJudgeMode')==='on' && ev.key === '3') mpJudge('ng');
   else if ((ev.key==='r'||ev.key==='R') && MP.cur) speakEn(MP.cur);
+  else if ((ev.key==='a'||ev.key==='A') && MP.cur) mpHint('H');
+  else if ((ev.key==='s'||ev.key==='S') && MP.cur) mpHint('C');
 });
 
 // ===== 同期(他アプリと同じGAS) =====
