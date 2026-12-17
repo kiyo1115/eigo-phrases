@@ -564,7 +564,7 @@ function mpJudge(s){
     }
     scheduleSave(); renderStats(); mpNext(); return;
   }
-  if (MP.hinted && s === 'ok') s = 'mid';   // ヒントを見て言えた時は△あつかい（翌日もう一度）
+  // ヒントを見て言えた時も○のまま（ヒントは確認に使うので、出し直しは×無理の時だけ寄せる）
   const st = status[it.en] || {w:1.5, n:0};
   status[it.en] = st; srsJudge(it, s);
   st.s = s; st.n = (st.n||0) + 1; st.t = Date.now();
